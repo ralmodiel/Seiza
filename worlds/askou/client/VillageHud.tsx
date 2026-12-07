@@ -7,7 +7,7 @@ import { MAX_QUESTION, type Bot } from "./api";
 import { familyOf, TINT } from "./Constellation";
 import type { Post } from "./layout";
 import type { Piece } from "./reply";
-import { askBot, botOf, connect, dance, live as scene, nickOf, openBot, setDirectory, setTyping, shareLink, shareUrl, showWay, startersOf, taglineOf, useVillage, visitBot, type Message } from "./store";
+import { askBot, botOf, connect, dance, live as scene, nickOf, openBot, setDirectory, setTyping, shareLink, shareOrigin, shareUrl, showWay, startersOf, taglineOf, useVillage, visitBot, type Message } from "./store";
 
 const CSS = `
 .av { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #fff; }
@@ -75,8 +75,7 @@ const CSS = `
 const small = { ...pillButtonStyle, whiteSpace: "normal" } as const;
 /** Fades the end of a list that has more below, so a cut answer does not read as its end. */
 const markMore = (el: HTMLElement | null) => void el?.toggleAttribute("data-more", el.scrollHeight - el.scrollTop - el.clientHeight > 12);
-/** As Askou's own chat page says of itself, and the notice it links to. */
-const POC = "A proof of concept, not an official UPOU site.";
+/** The notice Askou's own chat page links to. */
 const PRIVACY = "https://www.upou.edu.ph/up-data-privacy-notice-for-students/";
 const tintOf = (b: Bot) => TINT[familyOf(b)];
 const short = (b: Bot) => nickOf(b).split(/[\s&]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -154,7 +153,7 @@ export function VillageHud() {
           {welcome && (
             <div style={{ ...panelStyle, padding: "8px 12px", maxWidth: 330, fontSize: 13, lineHeight: 1.4, display: "flex", gap: 8, alignItems: "flex-start" }}>
               <span>
-                <strong>Welcome to Askou Village.</strong> Every light is a UPOU bot. Walk up to one, or click it, and ask your question. <span style={{ opacity: 0.75 }}>{POC}</span>
+                <strong>Welcome to Askou Village.</strong> Every light is a UPOU bot. Walk up to one, or click it, and ask your question.
               </span>
               <button type="button" className="av-btn av-small" style={{ ...small, flex: "none" }} onClick={(e) => { setTip(false); if (e.detail === 0) find.current?.focus({ preventScroll: true }); }} aria-label="Hide this tip">
                 Got it
@@ -274,7 +273,7 @@ function Share({ bot, question, label }: { bot: Bot; question?: string; label: s
     return () => clearTimeout(t);
   }, [note]);
   const run = async () => {
-    const link = shareLink(location.origin, bot.key, question), got = await shareUrl(link, `${nickOf(bot)} in Askou Village`);
+    const link = shareLink(shareOrigin(), bot.key, question), got = await shareUrl(link, `${nickOf(bot)} in Askou Village`);
     setNote(got === "copied" ? "Link copied" : got === "failed" ? `Copy this link: ${link}` : "");
   };
   return (
@@ -536,7 +535,6 @@ function Chat({ bot, messages, busy, waiting, near, live }: { bot: Bot; messages
           <a className="av-link" href={PRIVACY} target="_blank" rel="noopener noreferrer">
             UP Data Privacy Notice
           </a>
-          <span className="av-note-long">. {POC}</span>
         </div>
       </form>
     </div>

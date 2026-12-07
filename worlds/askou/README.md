@@ -9,7 +9,7 @@ other, and talk to the bots there, on a desktop, a phone or in a headset.
 The answers are Askou's own. The village has no answers and no language
 model of its own: a question typed to a bot goes to a running Askou
 (`POST /api/chat` with that bot's key), and the reply is shown as Askou
-wrote it. A proof of concept, not an official UPOU site.
+wrote it.
 
 ## What's in it
 

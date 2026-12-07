@@ -299,7 +299,19 @@ export function linkedQuestion(search = typeof location === "undefined" ? "" : l
   return q.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 200).trim();
 }
 
-/** The link to a bot, with `q` to its answer to that question: the same links as Askou's share buttons, on this site's origin. */
+/** The page that frames the village on iop.upou.edu.ph (public/_headers frame-ancestors allows it). */
+export const FRAMER = "https://iop.upou.edu.ph";
+
+/** Where share links lead: framed by the iop page, its copy of the village (/askou-village/<path> opens <path> here), else
+ *  this site. `framer` = the frame's ancestor where the browser tells it (not Firefox), else the page that opened the frame. */
+export function shareOrigin(
+  framer = typeof window === "undefined" || window.parent === window ? "" : (location.ancestorOrigins?.[0] ?? document.referrer.replace(/^(https:\/\/[^/]+).*$/, "$1")),
+  own = typeof location === "undefined" ? "" : location.origin,
+): string {
+  return framer === FRAMER ? `${FRAMER}/askou-village` : own;
+}
+
+/** The link to a bot, with `q` to its answer to that question: the same links as Askou's share buttons, on `origin` (shareOrigin). */
 export function shareLink(origin: string, key: string, q?: string): string {
   const question = linkedQuestion(q ? `?${new URLSearchParams({ q })}` : "");
   return `${origin}/b/${key}${question ? `?q=${encodeURIComponent(question)}` : ""}`;

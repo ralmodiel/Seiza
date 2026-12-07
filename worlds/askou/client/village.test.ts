@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { layoutVillage, ROOT } from "./layout";
 import { SNAPSHOT, toBots } from "./api";
 import { botsIn, parseReply } from "./reply";
-import { aimAt, cameraAt, linkedBot, linkedQuestion, pairMid, shareLink, setTravel, standBy, standWith, startersOf, taglineOf, type Message } from "./store";
+import { aimAt, cameraAt, linkedBot, linkedQuestion, pairMid, shareLink, shareOrigin, setTravel, standBy, standWith, startersOf, taglineOf, type Message } from "./store";
 import { figureFor } from "./figures/figures";
 import { groupsOf } from "./VillageHud";
 import { answerParts, panelText } from "./VillageXr";
@@ -25,6 +25,9 @@ describe("the village", () => {
     expect(linkedQuestion("")).toBe("");
     expect(shareLink("https://v.x", "bantay", "How do I apply?")).toBe("https://v.x/b/bantay?q=How%20do%20I%20apply%3F");
     expect(shareLink("https://v.x", "upou")).toBe("https://v.x/b/upou");
+    // framed by the iop page, links lead to its copy of the village; framed by another site or not framed, to this site
+    expect([shareOrigin("https://iop.upou.edu.ph", "https://v.x"), shareOrigin("https://other.example", "https://v.x"), shareOrigin("", "https://v.x")])
+      .toEqual(["https://iop.upou.edu.ph/askou-village", "https://v.x", "https://v.x"]);
   });
 
   it("stands a visitor 2.3 m from a bot, on walkable ground only", () => {
