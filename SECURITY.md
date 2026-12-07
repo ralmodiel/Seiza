@@ -112,7 +112,7 @@ pages, last two hours, and are rate-limited per IP.
 
 - **Content-Security-Policy:** scripts only from this site, no `eval`, no
   plugins, nothing framed inside the app, and the app can't be framed by
-  another site (clickjacking). Images, video, and models may come from any
+  another site except iop.upou.edu.ph, UPOU's page that shows it (clickjacking). Images, video, and models may come from any
   `https://` address, because placing them by URL is an editor feature.
 - `X-Frame-Options`, `X-Content-Type-Options: nosniff`, a strict
   `Referrer-Policy`, `Cross-Origin-Opener-Policy`, and a

@@ -987,16 +987,38 @@ function beast(f: FigureSpec, pet: Pet) {
   const mouth = [piv(rest, mouthAt), piv(open, mouthAt)]
   const rig = faceRig(dog ? 0.15 : 0.13, R, st, { iris: dog ? '#6b3f1f' : '#8dbf2f', lid: fur, cap: dog ? 0.11 : 0.1, mouth: quiet, brows: dog ? undefined : false }), face = piv(rig.face, [0, 0.2, 0.1 + Math.sqrt(R * R - 0.06 ** 2) * sz])
   const hd = piv(G(head, face, ...ears, ...mouth), [0, q.nY, q.nZ])
-  // the tail, a chain from the rump: a dog's curls up over its back, a cat's long thick one curves up like a question mark
-  const segs: THREE.Group[] = [], n = dog ? 5 : 8, len = dog ? 0.09 : 0.085, r = dog ? 0.045 : 0.05
-  for (let i = 0; i < n; i++) {
-    const g = piv(N().add(cyl, dog && i === n - 1 ? light : !dog && i === n - 1 ? dark : fur, { p: [0, len / 2, 0], s: [r, len, r] }).add(sph, !dog && i === n - 1 ? dark : fur, { p: [0, len, 0], s: r }), [0, i ? len : 0, 0], [i ? (dog ? 0.45 : 0.3) : dog ? -0.5 : -1.9, 0, 0])
-    if (i) segs[i - 1].add(g); segs.push(g)
+  // the tail, a chain from the rump that narrows from a thick base to a soft point: a dog's curls up over its back with a
+  // pale tip, a cat's long one curves up like a question mark, ringed like a tabby's, with a dark tip
+  const segs: THREE.Group[] = [], n = dog ? 5 : 8, len = dog ? 0.09 : 0.085, tk = dog ? 0.8 : 0.9 // tk: each piece this much narrower
+  for (let i = 0, r = dog ? 0.055 : 0.05; i < n; i++, r *= tk) {
+    const end = i === n - 1, top = end ? 0.25 : tk, hex = end ? (dog ? light : dark) : fur
+    const g = N().add(frus(top, 1), hex, { p: [0, len / 2, 0], s: [r, len, r] }).add(sph, hex, { p: [0, len, 0], s: r * top }) // the joint, as wide as the next piece
+    if (!dog && i % 2 && !end) g.add(cyl, dark, { p: [0, len * 0.55, 0], s: [r * 0.99, len * 0.3, r * 0.99] }) // a tabby ring
+    if (!i) g.add(sph, fur, { s: r }) // the root, so no gap shows at the rump in any pose
+    const p = piv(g, [0, i ? len : 0, 0])
+    if (i) segs[i - 1].add(p); segs.push(p)
   }
-  const tail = piv(segs[0], [0, by + bh * 0.5, L - bl * 0.92])
+  const tail = piv(segs[0], [0, by + bh * 0.5, L - bl * 0.92]); tailPose({ tail, segs }, dog, 0, 0, 0, 0, 0, 0)
   const tr = piv(G(trunk, belly, hd, tail, ...legs.map(l => l.hip)), [0, h, -L])
   const inner = G(tr); inner.scale.setScalar(q.S)
   return { pet, inner, trunk: tr, belly, by, hd, rig, legs, ears, mouth, tail, segs, q, fy: q.S * (h + q.nY + 0.14), hipY: h }
+}
+/** Poses a beast's tail: wag drives the dog's wag and the cat's swish, mi (at a loss) lowers it, up holds the cat's
+ *  straight up with a hooked tip, wr wraps the cat's round its feet (pt: the trunk's pitch). */
+function tailPose(b: { tail: THREE.Group, segs: THREE.Group[] }, dog: boolean, u0: number, wag: number, mi: number, pt: number, up: number, wr: number) {
+  const n = b.segs.length
+  if (dog) { // a sickle held up and back, curving forward; the wag runs along it to the tip; at a loss it hangs low
+    const ph = u0 * (7 + 9 * wag), c = 0.38 * (1 - 0.8 * mi)
+    b.tail.rotation.set(-0.9 - 1.4 * mi, 0, Math.sin(ph) * (0.12 + 0.3 * wag))
+    b.segs.forEach((g, i) => { if (i) g.rotation.set(c, 0, Math.sin(ph - 0.5 * i) * (0.06 + 0.15 * wag)) })
+    return
+  }
+  // the cat's: back from the rump, curving up like a question mark; swishing along its length
+  b.tail.rotation.x = (1 - wr) * ((1 - up) * (-1.7 - 0.5 * mi) - 0.15 * up) + wr * (-1.8 - pt)
+  b.segs.forEach((g, i) => {
+    if (i) g.rotation.x = (1 - wr) * ((1 - up) * 0.28 * (1 - 0.7 * mi) + up * (i >= n - 2 ? 0.5 : 0.03))
+    g.rotation.z = 0.38 * wr + Math.sin(u0 * (1.6 + 2 * wag) - i * 0.6) * (0.12 + 0.25 * wag) * (1 - 0.7 * wr)
+  })
 }
 /** An animal bot: its body (beast), on the platform with the topic's prop lying beside it, doing the show's acts as its own
  *  five moves (petAct) and its moods as an animal would: looks down at the message box (typing), tilts its head (thinking),
@@ -1046,13 +1068,7 @@ function animal(f: FigureSpec, pet: Pet, a: string, ticks: Tick[], on: (x: Tick)
           l.paw.rotation.x = 0.7 * Math.min(1, oy / 0.1) - (pt + al + be + ka) // flat on the ground; its toes droop when it is lifted
         })
         b.ears.forEach((g, i) => { const s = i ? 1 : -1; g.rotation.z = s * (0.35 + 0.06 * Math.sin(u * 3.1 + s) + 0.35 * mi - 0.15 * ty + 0.15 * x * Math.sin(u * 9)) })
-        const wag = w * pm.wag + 0.3 * x + 0.5 * ha
-        if (dog) { b.tail.rotation.set(-0.5 + 0.9 * mi, 0, Math.sin(u0 * (7 + 9 * wag)) * (0.2 + 0.5 * wag)) }
-        else { // the cat's tail: swishing, held straight up (pm.up) or wrapped round its feet (pm.wrap)
-          const up = w * pm.up, wr = w * pm.wrap
-          b.tail.rotation.x = (1 - wr) * (-1.9 + 0.6 * mi - 0.5 * w * pm.wag + 3.6 * up) + wr * (0.1 - pt)
-          b.segs.forEach((g, i) => { if (i) g.rotation.x = 0.3 * (1 - up - wr); g.rotation.z = 0.38 * wr + Math.sin(u0 * (1.6 + 2 * wag) - i * 0.6) * (0.12 + 0.25 * wag) * (1 - 0.7 * wr) })
-        }
+        tailPose(b, dog, u0, w * pm.wag + 0.3 * x + 0.5 * ha, mi, pt, w * pm.up, w * pm.wrap)
         const talk = b.rig.shape === 'open' || b.rig.shape === 'oh'
         b.mouth[0].visible = !talk; b.mouth[1].visible = talk
       }
@@ -1256,5 +1272,5 @@ function build(f: FigureSpec): Fig {
     },
   }
 }
-export { build as buildFigure, show, petAct, pm, mv, beast, ik } // for scripts and tests that measure the motion
+export { build as buildFigure, show, petAct, pm, mv, beast, ik, tailPose } // for scripts and tests that measure the motion
 
